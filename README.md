@@ -1,7 +1,8 @@
 # ShellCheck
 
 [![CI](https://github.com/AxolotlBucketLabs/action-shellcheck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AxolotlBucketLabs/action-shellcheck/actions/workflows/ci.yml)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Discord](https://img.shields.io/discord/1568295845374206052?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/Pk4FrNvHnM)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Discord](https://img.shields.io/discord/1568295845374206052?label=Discord&logo=discord&logoColor=white&color=5865F2)](https://discord.gg/Pk4FrNvHnM)
 
 A GitHub Action that runs [ShellCheck](https://www.shellcheck.net/) on shell scripts in your repository. Choose scan directories or pass an explicit file list, including changed files from another action.
 
