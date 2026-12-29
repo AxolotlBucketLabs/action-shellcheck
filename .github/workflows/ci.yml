@@ -12,6 +12,44 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect documentation-only changes
+    runs-on: ubuntu-latest
+    outputs:
+      run_macos: ${{ steps.detect.outputs.run_macos }}
+    steps:
+      - name: Check out history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect changes that need macOS
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          run_macos=true
+          if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
+             git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null &&
+             git diff --name-only --no-renames -z "$BASE_SHA" "$HEAD_SHA" -- > "$RUNNER_TEMP/changed-files"; then
+            docs_only=true
+            has_changes=false
+            while IFS= read -r -d '' path; do
+              has_changes=true
+              case "$path" in
+                README.md|AGENTS.md|LICENSE|docs/*.md) ;;
+                *) docs_only=false ;;
+              esac
+            done < "$RUNNER_TEMP/changed-files"
+            if [[ "$has_changes" == true && "$docs_only" == true ]]; then
+              run_macos=false
+            fi
+          fi
+          echo "run_macos=$run_macos" >> "$GITHUB_OUTPUT"
+
   test:
     name: Tests (${{ matrix.label }})
     strategy:
@@ -20,18 +58,10 @@ jobs:
         include:
           - label: Ubuntu x64
             runner: ubuntu-latest
-            system_shellcheck: true
           - label: Ubuntu ARM64
             runner: ubuntu-24.04-arm
-            system_shellcheck: false
-          - label: macOS Intel
-            runner: macos-15-intel
-            system_shellcheck: false
-          - label: macOS ARM64
-            runner: macos-26
-            system_shellcheck: false
     runs-on: ${{ matrix.runner }}
-    steps:
+    steps: &test_steps
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -233,7 +263,7 @@ jobs:
           fi
 
       - name: Use the runner-installed ShellCheck
-        if: matrix.system_shellcheck
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         uses: ./
         with:
           version: system
@@ -241,11 +271,25 @@ jobs:
           format: quiet
 
       - name: Use the stable ShellCheck release
-        if: matrix.system_shellcheck
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         uses: ./
         with:
           only_files: scripts/run-shellcheck.sh
           format: quiet
+
+  test-macos-intel:
+    name: Tests (macOS Intel)
+    needs: changes
+    if: ${{ always() && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run_macos != 'false') }}
+    runs-on: macos-15-intel
+    steps: *test_steps
+
+  test-macos-arm:
+    name: Tests (macOS ARM64)
+    needs: changes
+    if: ${{ always() && !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run_macos != 'false') }}
+    runs-on: macos-15
+    steps: *test_steps
 
   container:
     name: Linux container runner
