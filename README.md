@@ -110,6 +110,10 @@ The action supports Linux and macOS x64 and ARM64 runners. It also supports Linu
 
 Self-hosted runners and job containers need Bash, `curl`, `tar` with xz support, `find`, `mktemp`, `od`, and `tr`. Set `version: system` only when ShellCheck is installed on the runner.
 
+## Development checks
+
+CI runs Linux tests on every change. macOS tests run when the action, tests, or workflow changes. Documentation-only changes skip the macOS jobs to avoid waiting for hosted runners.
+
 ## License
 
 This project is distributed under the MIT License. See [LICENSE](LICENSE).
